@@ -112,10 +112,10 @@
       <p>For videos you have permission to download. On Windows, open <b>Start LumaTune.cmd</b> from your private project and enter the pairing code shown on this computer.</p>
       <form id="pair">
         <label>Maximum quality<select id="limit"><option value="2160">4K (2160p)</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p</option></select></label>
-        <label>Pairing code<input id="pin" type="password" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" pattern="[0-9]{8}" required></label>
+        <label>Pairing code<input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code" minlength="8" maxlength="8" pattern="[0-9]{8}" required></label>
         <button id="getVideo" class="wide primary">Prepare download</button>
       </form>
-      <p>The helper picks the best available quality up to your limit. It runs on this computer and needs browser access to the local network.</p>
+      <p>The helper picks the best available quality up to your limit. Allow local network access in your browser. Files over 2 GiB and videos requiring sign-in are unsupported.</p>
     </details>
     <div id="transfer" hidden><p id="transferText" role="status"></p><button id="stopTransfer">Cancel</button></div>
     <div id="retrieved" hidden><p id="downloadName"></p><div class="line"><a class="primary" id="saveVideo" download>Download</a><button id="editVideo">Open in editor</button></div></div>

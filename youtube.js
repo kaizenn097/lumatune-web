@@ -58,7 +58,7 @@ function setupYouTube() {
     transfer?.abort();
     transfer = null;
     $("transfer").hidden = true;
-    dialog.querySelectorAll("#getVideo, .sourceRow button").forEach(b => b.disabled = false);
+    $("getVideo").disabled = false;
   }
   $("stopTransfer").onclick = cancel;
   dialog.onclose = () => {
@@ -69,8 +69,8 @@ function setupYouTube() {
     $("embed").replaceChildren();
   };
 
-  // A catalog file comes from its publisher. Personal jobs stay on loopback.
-  async function receive(row = null) {
+  // Only the local helper receives the pairing code.
+  async function receive() {
     if (transfer) return;
     releaseFile();
     error();
@@ -78,20 +78,17 @@ function setupYouTube() {
     transfer = controller;
     $("transfer").hidden = false;
     const progress = $("transferText");
-    progress.textContent = row ? "Fetching the published file…" : "Preparing the best available file on this computer…";
-    dialog.querySelectorAll("#getVideo, .sourceRow button").forEach(b => b.disabled = true);
+    progress.textContent = "Preparing the best available file on this computer…";
+    $("getVideo").disabled = true;
     progress.scrollIntoView({block:"nearest"});
     try {
-      const options = {signal:controller.signal, credentials:"omit", referrerPolicy:"no-referrer"};
-      if (!row) {
-        options.method = "POST";
-        options.headers = {"Content-Type":"application/json","X-Luma-Pin":$("pin").value};
-        options.body = JSON.stringify({id:currentId, limit:Number($("limit").value)});
-        options.redirect = "error";
-      }
-      const response = await fetch(row ? safeFileLink(row.file_url) : helperUrl, options);
+      const response = await fetch(helperUrl, {
+        method:"POST", signal:controller.signal, credentials:"omit",
+        referrerPolicy:"no-referrer", redirect:"error",
+        headers:{"Content-Type":"application/json","X-Luma-Pin":$("pin").value},
+        body:JSON.stringify({id:currentId, limit:Number($("limit").value)})
+      });
       if (!response.ok) {
-        if (row) throw new Error("The mirror could not send the file. Try the source link.");
         const info = await response.json();
         throw new Error(info.error || "The helper could not prepare the video.");
       }
@@ -99,7 +96,7 @@ function setupYouTube() {
       if (!["video/mp4","video/webm","video/x-matroska","application/octet-stream"].includes(mime))
         throw new Error("The download did not contain a supported video file.");
       const extension = mime === "video/webm" ? "webm" : mime === "video/x-matroska" ? "mkv" : "mp4";
-      const filename = currentId + (row ? "-" + row.height + "p" : "") + "." + extension;
+      const filename = currentId + "." + extension;
       const total = Number(response.headers.get("content-length"));
       let count = 0;
       const stream = response.body.pipeThrough(new TransformStream({
@@ -116,8 +113,7 @@ function setupYouTube() {
     } catch (e) {
       if (controller.signal.aborted) return;
       if (e instanceof TypeError) {
-        error(row ? "This mirror blocked browser import. Open the file link and use Save video as." :
-          "Can’t reach the helper. Start it on this computer and allow this site to reach the local network.");
+        error("Can’t reach the helper. Start it on this computer and allow this site to reach the local network.");
       } else error(e.message);
     } finally {
       if (transfer === controller) cancel();
@@ -126,7 +122,8 @@ function setupYouTube() {
   $("pair").onsubmit = event => { event.preventDefault(); receive(); };
 
   function listSources(rows) {
-    $("lookup").textContent = rows.length ? rows[0].title :
+    $("lookup").textContent = rows.length ?
+      rows[0].title + ". Open a file, then use the video menu to download or right-click and choose Save video as." :
       "No publisher download is listed. Use your own original file or a paired helper for permitted downloads.";
     for (const row of rows) {
       const group = document.createElement("div");
@@ -137,13 +134,11 @@ function setupYouTube() {
       link.href = safeFileLink(row.file_url);
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "File link";
-      const button = document.createElement("button");
-      button.className = "primary";
-      button.textContent = "Get file";
-      button.disabled = Boolean(transfer);
-      button.onclick = () => receive(row);
-      group.append(quality, link, button);
+      // A regular link works even when a publisher blocks cross-origin fetch.
+      link.className = "primary";
+      link.textContent = /\.mp4$/i.test(link.pathname) ? "Open MP4" : "Open file";
+      link.setAttribute("aria-label", link.textContent + " at " + row.height + "p");
+      group.append(quality, link);
       $("matches").append(group);
     }
     if (!rows.length) return;

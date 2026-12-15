@@ -163,7 +163,7 @@ progress { accent-color: var(--lime); width: 100% }
 .ytLine { justify-content: space-between; margin-top: 18px; flex-wrap: wrap; gap: 5px }
 #matches { display: grid; gap: 7px }
 .sourceRow { padding: 8px 12px; border-radius: 9px; background: #111215; flex-wrap: wrap; gap: 8px }
-.sourceRow button { margin-left: auto; min-height: 32px; padding: 0 12px; font-size: 13px }
+.sourceRow a.primary { margin-left: auto; min-height: 36px; padding: 0 14px; font-size: 13px }
 #youtube #credit { display: block; margin-top: 8px; color: var(--soft); text-decoration: underline; font-size: 12px }
 #youtube #credit[hidden] { display: none }
 #personal { border-block: 1px solid #383a3e; padding: 14px 0; margin: 16px 0 10px }
